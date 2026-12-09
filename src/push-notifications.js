@@ -7,6 +7,7 @@ import {
   PromptOutcome,
 } from './prompt/index.js';
 import { LOCALES as PROMPT_LOCALES } from './prompt/messages.js';
+import { InAppMessages } from './in-app/index.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const sdkVersion = pkg.version;
@@ -349,6 +350,59 @@ export class Client {
     return this._deviceStateStore.setUserId(userId);
   }
 
+  // setTags sets tags on this browser's device for segments:
+  // { plan: 'pro', old: null } (null deletes the key). A Hibira extension.
+  async setTags(tags) {
+    await this._resolveSDKState();
+    this._throwIfNotStarted('Could not set tags');
+    if (!tags || typeof tags !== 'object' || Array.isArray(tags)) {
+      throw new Error('tags must be an object of key: value (or null to delete)');
+    }
+    const path = `${this._baseURL}/device_api/v1/instances/${encodeURIComponent(
+      this.instanceId
+    )}/devices/web/${encodeURIComponent(this._deviceId)}/tags`;
+    await doRequest({ method: 'PATCH', path, body: { tags } });
+  }
+
+  // reportSession records a visit (last active, visit count, language and
+  // appVersion) for segments; the server keeps one per 30 minutes. Started
+  // devices only; it never throws.
+  async reportSession({ locale, appVersion } = {}) {
+    try {
+      await this._resolveSDKState();
+      if (!this._deviceId) return;
+      const path = `${this._baseURL}/reporting_api/v2/instances/${encodeURIComponent(this.instanceId)}/events`;
+      const body = {
+        event: 'session',
+        deviceId: this._deviceId,
+        locale: locale || window.navigator.language || '',
+      };
+      if (appVersion) body.appVersion = String(appVersion);
+      await doRequest({ method: 'POST', path, body, credentials: 'omit' });
+    } catch (_) {
+      // Best effort: a lost visit only makes "last active" a bit older.
+    }
+  }
+
+  // inApp returns in-app messages tied to this client: they use the
+  // device's segments and language once the browser is registered, and
+  // tag buttons set the device's tags.
+  inApp(options = {}) {
+    return new InAppMessages({
+      ...options,
+      instanceId: this.instanceId,
+      endpoint: this._endpoint,
+      getDeviceId: async () => {
+        try {
+          return await this.getDeviceId();
+        } catch (_) {
+          return null;
+        }
+      },
+      setTags: (tags) => this.setTags(tags),
+    });
+  }
+
   async stop() {
     await this._resolveSDKState();
 
@@ -532,7 +586,7 @@ function isSupportedBrowser() {
   return isSupported;
 }
 
-export { TokenProvider, resetNotificationPrompt, PromptOutcome, PROMPT_LOCALES };
+export { TokenProvider, resetNotificationPrompt, PromptOutcome, PROMPT_LOCALES, InAppMessages };
 
 // promptForNotifications shows an in-page banner asking the visitor to turn
 // on desktop notifications, and registers the browser when they agree.

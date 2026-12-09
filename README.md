@@ -98,6 +98,57 @@ Web Push, or while a "Not now" is cooling down.
 With the CDN script it is `HibiraPush.promptForNotifications({...})`. Either
 way, the `/service-worker.js` above is still needed.
 
+## Tags and visits (segments)
+
+Segments in the portal target devices by tags and activity. Set tags on a
+registered browser, and report each visit so "last active", visit count and
+language stay current (the server keeps at most one per 30 minutes):
+
+```js
+await push.setTags({ plan: 'pro', city: 'taipei', trial: null }); // null deletes
+push.reportSession({ appVersion: '2.3.0' }); // on every page load; never throws
+```
+
+Tags can also be set from your server for all of a user's devices:
+`PUT /api/v1/apps/{app_id}/push/users/{user_id}/tags`.
+
+## In-app messages
+
+Pop-ups and banners you create in the portal (Push → In-app messages) or with
+the API, shown inside your page. They don't need the notification permission.
+
+```js
+const messages = push.inApp({ locale: 'zh-TW' });
+await messages.start();          // shows messages set to "When the app opens"
+messages.trigger('checkout');    // shows messages set to trigger("checkout")
+```
+
+Without a `Client` (no service worker, or before the visitor allows
+notifications), use `InAppMessages` directly. It only gets the messages meant
+for every device, since there is no device to match a segment:
+
+```js
+import { InAppMessages } from '@hibira-io/push-web';
+
+const messages = new InAppMessages({ instanceId: 'YOUR_INSTANCE_ID' });
+await messages.start();
+```
+
+- **Which message shows**: one per trigger, the highest priority that may
+  show now. Its start and end time and how often (once, every visit, or N
+  times with hours between) are kept in this browser's storage;
+  `resetFrequency()` forgets them.
+- **Buttons**: web links open in a new tab, deep links in the same tab, close
+  buttons dismiss, and tag buttons set a tag on the device (with `push.inApp`).
+  Pass `onAction({ message, button })` and return `true` to handle a button
+  yourself, for example to route a deep link in a single-page app.
+- **Look**: modal, top or bottom banner, or full screen, in your page's
+  language when the message has a translation. `theme` (`auto`/`light`/`dark`),
+  `accent`, `accentText`, `zIndex` and `container`. It sits in a shadow root,
+  closes with Escape, and moves focus to its first button while open.
+- Views, clicks (per button) and dismissals show in the portal for each
+  message. `onShow(message)` is called when one appears.
+
 ## Moving from the Beams web SDK
 
 | Beams web SDK | @hibira-io/push-web |
