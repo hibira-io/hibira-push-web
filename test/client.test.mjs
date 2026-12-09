@@ -93,3 +93,17 @@ test('the CDN script and service worker define HibiraPush only', async () => {
   assert.equal(worker.HibiraPush.endpoint, 'https://api.hibira.io');
   assert.equal(worker.HikibiPush, undefined);
 });
+
+test('track reports an event for journeys, once started', async () => {
+  const c = new Client({ instanceId: 'instance-track', endpoint: 'https://push.example', serviceWorkerRegistration: registration });
+  requests.length = 0;
+  await c.track('purchase');
+  assert.equal(requests.length, 0, 'nothing before start');
+  await c.start();
+  requests.length = 0;
+  await c.track('purchase');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, 'https://push.example/reporting_api/v2/instances/instance-track/events');
+  assert.deepEqual(requests[0].body, { event: 'track', name: 'purchase', deviceId: 'web-1234' });
+  await assert.rejects(() => c.track('no spaces'), /event name/);
+});

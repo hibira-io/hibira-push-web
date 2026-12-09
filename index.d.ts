@@ -43,6 +43,74 @@ export class Client {
   stop(): Promise<undefined>;
   clearAllState(): Promise<undefined>;
   getRegistrationState(): Promise<RegistrationState>;
+  /** Sets tags on this browser's device for segments; null deletes a key. */
+  setTags(tags: { [key: string]: string | number | boolean | null }): Promise<undefined>;
+  /** Records a visit for segments (last active, visits, language). Never throws. */
+  reportSession(options?: { locale?: string; appVersion?: string }): Promise<undefined>;
+  /** Reports an event (such as 'purchase') that can start a journey. Never throws on network errors. */
+  track(name: string): Promise<undefined>;
+  /** In-app messages that use this device's segments, language and tags. */
+  inApp(options?: Omit<InAppOptions, 'instanceId' | 'endpoint' | 'getDeviceId' | 'setTags'>): InAppMessages;
+}
+
+export interface InAppButton {
+  id: string;
+  label: string;
+  action: 'url' | 'deeplink' | 'dismiss' | 'tag';
+  url?: string;
+  tag_key?: string;
+  tag_value?: string;
+}
+
+export interface InAppMessage {
+  id: string;
+  trigger: { type: 'session_start' | 'event'; event?: string; delay_seconds?: number };
+  frequency: { type: 'once' | 'every_session' | 'limited'; max?: number; gap_hours?: number };
+  start_at?: string;
+  end_at?: string;
+  priority: number;
+  content: {
+    layout: 'modal' | 'banner_top' | 'banner_bottom' | 'fullscreen';
+    title?: string;
+    body?: string;
+    image_url?: string;
+    buttons?: InAppButton[];
+  };
+  updated_at: string;
+}
+
+export interface InAppOptions {
+  instanceId: string;
+  /** Push API base URL; defaults to https://api.hibira.io. */
+  endpoint?: string;
+  /** Language for translated messages; defaults to the browser's. */
+  locale?: string;
+  /** The registered device, for segment targeting; none means messages for every device. */
+  getDeviceId?: () => Promise<string | null>;
+  /** Used by tag buttons. */
+  setTags?: (tags: { [key: string]: string }) => Promise<unknown>;
+  /** Return true to handle a button yourself (skips the default action). */
+  onAction?: (event: { message: InAppMessage; button: InAppButton }) => boolean | void;
+  onShow?: (message: InAppMessage) => void;
+  theme?: 'auto' | 'light' | 'dark';
+  accent?: string;
+  accentText?: string;
+  zIndex?: number;
+  container?: HTMLElement;
+}
+
+export class InAppMessages {
+  constructor(options: InAppOptions);
+  readonly instanceId: string;
+  readonly messages: InAppMessage[];
+  /** Fetches the messages and shows those set to "When the app opens". */
+  start(): Promise<InAppMessages>;
+  /** Shows the messages set to trigger(event). */
+  trigger(event: string): Promise<void>;
+  /** Removes any message on screen and cancels pending ones. */
+  stop(): void;
+  /** Forgets which messages this browser has seen. */
+  resetFrequency(): void;
 }
 
 export const DEFAULT_ENDPOINT: string;

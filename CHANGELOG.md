@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- In-app messages: `client.inApp()` and `InAppMessages` show the pop-ups and
+  banners made in the portal (modal, top or bottom banner, full screen), with
+  triggers (`start()`, `trigger(name)`), per-browser frequency, translations,
+  light and dark themes, keyboard and screen-reader support, and view, click
+  and dismiss reports.
+- `client.setTags()` and `client.reportSession()` for segments.
+- `client.track(name)` reports an event that can start a journey.
+
 ## 1.4.0 - 2026-11-24
 
 - The default endpoint is now `https://api.hibira.io`, Hibira's API host.
