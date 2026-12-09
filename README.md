@@ -149,6 +149,21 @@ await messages.start();
 - Views, clicks (per button) and dismissals show in the portal for each
   message. `onShow(message)` is called when one appears.
 
+## Journeys
+
+A journey on the Hibira dashboard set to "When an event happens" starts when
+the browser reports that event. Call `track` where it happens:
+
+```js
+push.track('purchase'); // 1 to 64 letters, digits, _ . : -; never throws on network errors
+```
+
+Your server can report the same event for every device of a user with
+`POST /publish_api/v1/instances/{instance_id}/events` and
+`{"event": "purchase", "user_id": "user-42"}` (push secret key).
+
+> 中文摘要：在 Hibira 後台把旅程設成「發生某個事件時」進入，網頁在事件發生的地方呼叫 `push.track('purchase')` 就會讓這個瀏覽器進入旅程；伺服器也可以用 `/events` API 替某個使用者的所有裝置回報同一個事件。
+
 ## Moving from the Beams web SDK
 
 | Beams web SDK | @hibira-io/push-web |

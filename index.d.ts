@@ -47,6 +47,8 @@ export class Client {
   setTags(tags: { [key: string]: string | number | boolean | null }): Promise<undefined>;
   /** Records a visit for segments (last active, visits, language). Never throws. */
   reportSession(options?: { locale?: string; appVersion?: string }): Promise<undefined>;
+  /** Reports an event (such as 'purchase') that can start a journey. Never throws on network errors. */
+  track(name: string): Promise<undefined>;
   /** In-app messages that use this device's segments, language and tags. */
   inApp(options?: Omit<InAppOptions, 'instanceId' | 'endpoint' | 'getDeviceId' | 'setTags'>): InAppMessages;
 }

@@ -8,6 +8,7 @@
   light and dark themes, keyboard and screen-reader support, and view, click
   and dismiss reports.
 - `client.setTags()` and `client.reportSession()` for segments.
+- `client.track(name)` reports an event that can start a journey.
 
 ## 1.4.0 - 2026-11-24
 

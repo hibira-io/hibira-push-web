@@ -384,6 +384,24 @@ export class Client {
     }
   }
 
+  // track reports an event, such as 'purchase', that can start a journey
+  // set to "When an event happens" on the Hibira dashboard. Names are 1 to
+  // 64 letters, digits and _ . : -. Started devices only; network errors
+  // are swallowed.
+  async track(name) {
+    if (typeof name !== 'string' || !/^[A-Za-z0-9_.:-]{1,64}$/.test(name)) {
+      throw new Error('event name must be 1 to 64 letters, digits, _ . : or -');
+    }
+    try {
+      await this._resolveSDKState();
+      if (!this._deviceId) return;
+      const path = `${this._baseURL}/reporting_api/v2/instances/${encodeURIComponent(this.instanceId)}/events`;
+      await doRequest({ method: 'POST', path, body: { event: 'track', name, deviceId: this._deviceId }, credentials: 'omit' });
+    } catch (_) {
+      // Best effort, like the other reports.
+    }
+  }
+
   // inApp returns in-app messages tied to this client: they use the
   // device's segments and language once the browser is registered, and
   // tag buttons set the device's tags.
