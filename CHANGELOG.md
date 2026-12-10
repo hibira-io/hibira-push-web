@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2026-12-10
 
 - In-app messages: `client.inApp()` and `InAppMessages` show the pop-ups and
   banners made in the portal (modal, top or bottom banner, full screen), with
